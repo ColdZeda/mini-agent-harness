@@ -3,3 +3,5 @@
 __pycache__
 .sessions
 *.db
+.idea/
+.pytest_cache/
