@@ -1,8 +1,6 @@
-"""llm 包：先只导出 client 这一层的四个名字。
-
-parser 那行等 ``parser.py`` 写完再加。
-"""
+"""LLM 层：客户端与响应解析。"""
 
 from .client import LLMClient, LLMError, OpenAICompatibleClient, RawCompletion
+from .parser import ParseError, parse_completion
 
-__all__ = ["LLMClient", "LLMError", "OpenAICompatibleClient", "RawCompletion"]
+__all__ = ["LLMClient", "LLMError", "OpenAICompatibleClient", "RawCompletion", "ParseError", "parse_completion"]
