@@ -21,11 +21,6 @@
 | AI 使用记录(我向你的对话，我用你做了什么事情等。简略记录即可) | `AI_LOG.md` |
 | 架构设计题 5 篇 | `docs/architecture.md`（每模块选 1 题） |不用你写，待会我自己填写
 
-**为什么做这个版本**（我自己的取舍，AI 不要改）：
-
-<!-- TODO：我补 2-3 句。要点是：我读过一版 23 个文件的参考实现，知道它怎么运转；
-     但面试会一行行问，所以按 14 项重写，核心 8 个文件我自己敲。 -->
-
 ---
 
 ## 2. 红线（违反即废）
@@ -59,44 +54,35 @@
 |---|---|---:|---|---|
 | 1 | `agent_harness/protocol.py` | 111 | 我 | ☐ |
 | 2 | `agent_harness/trace.py` | 86 | 我 | ☐ |
-| 3 | `agent_harness/llm/base.py` | 30 | 我 | ☐ |
+| 3 | `agent_harness/llm/client.py` | 97 | AI | ☐ |
 | 4 | `agent_harness/tools/base.py` | 66 | 我 | ☐ |
 | 5 | `agent_harness/tools/registry.py` | 75 | 我 | ☐ |
 | 6 | `agent_harness/llm/parser.py` | 28 | 我 | ☐ |
 | 7 | `agent_harness/context.py` | 99 | 我 | ☐ |
 | 8 | `agent_harness/session.py` | 115 | 我 | ☐ |
 | 9 | `agent_harness/runtime.py` | 216 | 我 | ☐ |
-| 10 | `agent_harness/llm/client.py` | 97 | AI | ☐ |
-| 11 | `agent_harness/tools/builtin.py` + 4 个工具 | 336 | AI | ☐ |
-| 12 | `agent_harness/memory.py` | 94 | AI | ☐ |
-| 13 | `agent_harness/config.py` | 46 | AI | ☐ |
-| 14 | `agent_harness/cli.py` | 118 | AI | ☐ |
-| 15 | `tests/` | ~600 | AI | ☐ |
+| 10 | `agent_harness/tools/builtin.py` + 4 个工具 | 336 | AI | ☐ |
+| 11 | `agent_harness/memory.py` | 94 | AI | ☐ |
+| 12 | `agent_harness/config.py` | 46 | AI | ☐ |
+| 13 | `agent_harness/cli.py` | 118 | AI | ☐ |
+| 14 | `tests/` | ~600 | AI | ☐ |
 
-**合计：我写 9 个文件约 826 行（骨架那一半），AI 写约 1291 行（外围 + 测试）。**
+**合计：我写 8 个文件约 796 行（骨架那一半），AI 写约 1291 行（client + 外围 + 测试）。**
 
-### 第 3 行 `llm/base.py` 是专门加的，为了解开一个结
-
-它只有三个东西，约 30 行，零项目内依赖：
-
-- `RawCompletion`（dataclass）：供应商返回的原始内容，未解析
-- `LLMClient`（Protocol）：runtime 依赖的最小接口，只有一个 `complete(messages, tools) -> RawCompletion`
-- `LLMError`（Exception）：LLM 调用失败
-
-**接口放 base，实现放 client。** 于是：
-
-- `runtime.py` 只从 `llm.base` 取 `LLMClient` / `LLMError`
-- `parser.py` 只从 `llm.base` 取 `RawCompletion`
-- **`client.py` 一行都没有时，9 个核心文件也能全部 import 通过**
+> 第 3 项 `llm/client.py` 虽然是 AI 写，但它必须**排在 `parser.py` 之前**交付：
+> `RawCompletion` / `LLMClient` / `LLMError` 三个东西都在这个文件里，`parser.py` 要取
+> `RawCompletion`，`runtime.py` 要取另外两个。所以它不是"最后一起收的外围件"，
+> 而是**前置依赖**——先交付，我才能继续往下写。
 
 ### 写入顺序（严格按这个走，别跳）
 
 ```
-1 protocol.py → 2 trace.py → 3 llm/base.py → 4 tools/base.py → 5 tools/registry.py
-→ 6 llm/parser.py → 7 context.py → 8 session.py → 9 runtime.py
+1 protocol.py → 2 trace.py → 3 llm/client.py（AI 写）
+→ 4 tools/base.py → 5 tools/registry.py → 6 llm/parser.py
+→ 7 context.py → 8 session.py → 9 runtime.py
 ```
 
-原则：**先写"无依赖的词汇"（1-3），再写"用词汇的人"（4-8），最后写"把所有人串起来的人"（9）。**
+原则：**先写"无依赖的词汇"（1-2），等 `client.py` 就位（3），再写"用词汇的人"（4-8），最后写"把所有人串起来的人"（9）。**
 
 每写完一个，立刻跑一次对应的 `python -c "from ... import ..."`，**别等全写完再跑**。
 
@@ -125,10 +111,9 @@ mini-agent-harness/
 │   ├── config.py              AI  环境变量配置
 │   ├── cli.py                 AI  交互入口（/new /switch /list /trace）
 │   ├── llm/
-│   │   ├── __init__.py          导出 base + parser（client 那行等批 2 再加）
-│   │   ├── base.py          ★ 我  RawCompletion / LLMClient / LLMError
-│   │   ├── parser.py        ★ 我  parse_completion（坏 JSON 不抛，只标记）
-│   │   └── client.py          AI  OpenAI 兼容客户端（重试 + 拆 SDK 包裹）
+│   │   ├── __init__.py          导出 parser / client（那两个就位后再加 import 行）
+│   │   ├── client.py          AI  OpenAI 兼容客户端（RawCompletion / LLMClient / LLMError + 重试）
+│   │   └── parser.py        ★ 我  parse_completion（坏 JSON 不抛，只标记）
 │   └── tools/
 │       ├── __init__.py          导出 base + registry（builtin 那行等批 2 再加）
 │       ├── base.py          ★ 我  Tool / ToolContext / ToolError
@@ -147,7 +132,7 @@ mini-agent-harness/
 ### 三个阶段坑（提前说清，别到时候炸）
 
 1. `llm/__init__.py` 在 `client.py` 存在之前**不要**导出 `OpenAICompatibleClient`，
-   否则 `import agent_harness.llm.base` 会被连带炸掉（导包会先跑 `__init__.py`）。
+   否则 `import agent_harness.llm.parser` 会被连带炸掉（导包会先跑 `__init__.py`）。
 2. `tools/__init__.py` 同理：先不要导出 `build_default_registry`。
 3. 我的阶段 `python -m agent_harness` 跑不起来（`cli.py` 还没写）——
    验收一律用 `python -c "from ... import ..."`。
