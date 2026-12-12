@@ -3,7 +3,7 @@
 实现过程中发现并处理的问题，按「怎么发现的」分类记录。
 **不是所有问题都要改**——有几条是权衡后决定不修，理由也写在这里。
 
-一共 19 条：修掉 8 个真会出错的、清掉 8 处冗余、6 条明确不修。
+一共 22 条：修掉 8 个真会出错的、清掉 8 处冗余、6 条明确不修。
 
 ---
 
@@ -30,7 +30,7 @@
   `glob("*.json")`。于是一次 `/list` 会多出 `w1.todo`、还会多出 `memory`——它们都不是窗口。
   更糟的是 `/switch w1.todo` 能通过 id 白名单（`.` 合法），然后加载失败。
 - **怎么发现的**：**真跑一遍**撞见的（`/list` 输出里多一行）。后来写测试时又确认了一次：
-  造一个 `w1.todo.json` 后 `list_ids()` 返回 `['a','b','w1.todo']`。
+  造一个 `w1.todo.json` 之后，`list_ids()` 的返回里就多出一个 `w1.todo`。
 - **解决**：不动 `list_ids`，改**数据放哪儿**——`todo` 存 `<session_dir>/data/todos/<id>.json`，
   `memory` 存 `<session_dir>/data/memory.json`。session 目录顶层只剩真 session。
 - **验证**：真机跑完目录只有 `w1.json` + `data/todos/w1.json`；`list_ids()` 返回 `['w1']`；
@@ -74,7 +74,8 @@
 - **解决**：三层防线，全部转成一条 `tool` 消息回给模型：
   ① 参数不是合法 JSON → 不碰工具，直接回“请重新输出合法 JSON”；
   ② 工具主动抛 `ToolError` → 回错误文本；③ 任何意外异常 → 回 `类型: 消息`。
-- **验证**：`test_unknown_tool_does_not_crash`；真机里模型第二次调用就自己纠正了参数。
+- **验证**：`test_unknown_tool_does_not_crash`；另外开发时用 `registry.dispatch("不存在", ...)`
+  手工确认过一次——抛的是 `ToolError`，不是让异常穿出去。
 
 ### 8. 工具卡住会把整个 CLI 拖死
 
@@ -143,7 +144,7 @@ Python 杀不掉线程。强杀可能留下写一半的文件，比让它跑完�
 ## 怎么复现这些验证
 
 ```powershell
-pytest                      # 185 条，不需要 API key
+pytest   # 185 条，不需要 API key
 ```
 
 真机演示（需要 `.env` 里配好 key）：

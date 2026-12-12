@@ -31,7 +31,7 @@ python -m agent_harness --session w1
 | `AGENT_MAX_TURNS` | 一次 run 最多几轮 LLM 往返（默认 8） |
 | `AGENT_MAX_HISTORY` | 历史超过几条开始压缩（默认 40） |
 | `AGENT_SESSION_DIR` | session 存放目录（默认 `.sessions`） |
-| `AGENT_REQUEST_TIMEOUT` | 单次请求超时秒数（默认 30） |
+| `AGENT_REQUEST_TIMEOUT` | 单次请求超时秒数（`.env.example` 里给 30，完全不设时兜底 60） |
 
 跑测试（不需要 key，也不联网）：
 
