@@ -271,7 +271,8 @@ class AgentRuntime:
         if self.memory_provider is None:
             return ""
         try:
-            return self.memory_provider.recall(session_id=session.id, query=user_input) or ""
+            # 记忆是「关于用户的」，不按 session 过滤，所以不传 session_id
+            return self.memory_provider.recall(query=user_input) or ""
         except Exception as exc:  # 不中断主流程，但必须留痕：
             # 有了 remember 之后，召回坏掉等于「写了永远召不回」，静默吞掉会没人知道
             tracer.record_step(0, "llm", f"记忆召回失败：{exc}")

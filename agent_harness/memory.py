@@ -96,7 +96,7 @@ class MemoryStore:
         self.save(items)
         return entry
 
-    def recall(self, *, session_id: str, query: str, top_k: int = 3) -> str:
+    def recall(self, *, query: str, top_k: int = 3) -> str:
         """按关键词相关度召回。
 
         返回拼进 system prompt 的文本；没有命中返回空串。

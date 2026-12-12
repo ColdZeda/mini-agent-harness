@@ -53,23 +53,23 @@ class TestRecall:
     def test_recall_hit(self, tmp_path):
         store = MemoryStore(tmp_path / "m.json")
         store.add("用户在做 Agent harness 笔试题")
-        result = store.recall(session_id="s1", query="agent harness 怎么写")
+        result = store.recall(query="agent harness 怎么写")
         assert "笔试题" in result
 
     def test_recall_miss_returns_empty(self, tmp_path):
         store = MemoryStore(tmp_path / "m.json")
         store.add("用户喜欢简洁的回答")
-        assert store.recall(session_id="s1", query="量子引力") == ""
+        assert store.recall(query="量子引力") == ""
 
     def test_recall_empty_store(self, tmp_path):
         store = MemoryStore(tmp_path / "m.json")
-        assert store.recall(session_id="s1", query="任何") == ""
+        assert store.recall(query="任何") == ""
 
     def test_recall_top_k(self, tmp_path):
         store = MemoryStore(tmp_path / "m.json")
         for i in range(5):
             store.add(f"agent 相关记忆 {i}")
-        result = store.recall(session_id="s1", query="agent", top_k=2)
+        result = store.recall(query="agent", top_k=2)
         assert result.count("\n") == 1
 
     def test_recall_ranks_by_overlap(self, tmp_path):
@@ -77,16 +77,16 @@ class TestRecall:
         store = MemoryStore(tmp_path / "m.json")
         store.add("agent")
         store.add("agent harness runtime loop")
-        result = store.recall(session_id="s1", query="agent harness runtime loop", top_k=1)
+        result = store.recall(query="agent harness runtime loop", top_k=1)
         assert "runtime" in result
 
     def test_recall_empty_query(self, tmp_path):
         store = MemoryStore(tmp_path / "m.json")
         store.add("x agent")
-        assert store.recall(session_id="s1", query="") == ""
+        assert store.recall(query="") == ""
 
     def test_recall_uses_tags(self, tmp_path):
         store = MemoryStore(tmp_path / "m.json")
         store.add("用户住在北京", tags=["location", "城市"])
-        result = store.recall(session_id="s1", query="location")
+        result = store.recall(query="location")
         assert "北京" in result

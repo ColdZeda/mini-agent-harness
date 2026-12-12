@@ -53,7 +53,7 @@ class TestRemember:
         result = reg.dispatch("remember", {"text": "用户住在广州", "tags": ["城市"]}, tool_ctx)
         assert "已记住" in result
 
-        recalled = memory.recall(session_id="test-session", query="广州")
+        recalled = memory.recall(query="广州")
         assert "广州" in recalled
 
     def test_runtime_wires_memory(self, session_dir, registry):

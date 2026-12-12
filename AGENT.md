@@ -18,8 +18,9 @@
 | 代码 | `agent_harness/`，入口 `python -m agent_harness` |
 | 测试 | `tests/`，`pytest -q` 全绿，且不需要 API key |
 | README 三节 | `README.md`：运行方式 / 系统设计 / memory 的召回时机与放置方式 |
-| AI 使用记录(我向你的对话，我用你做了什么事情等。简略记录即可) | `AI_LOG.md` |
-| 架构设计题 5 篇 | `docs/architecture.md`（每模块选 1 题） |不用你写，待会我自己填写
+| AI Prompt 与使用记录 | `docs/AI_PROMPT.md` |
+| 问题解决记录 | `docs/PROBLEM_SOLVING.md` |
+| 架构设计题 5 篇 | `docs/ARCHITECTURE_ANSWERS.md`（每模块选 1 题） |不用你写，待会我自己填写
 
 ---
 
@@ -92,13 +93,14 @@
 mini-agent-harness/
 ├── AGENT.md                     本文档（只读）
 ├── README.md                    运行方式 / 系统设计 / memory 召回时机与放置
-├── AI_LOG.md                    AI 使用记录
 ├── requirements.txt             openai / pydantic / python-dotenv / pytest
 ├── pyproject.toml               只放 pytest 配置（依赖以 requirements 为准）
 ├── .env.example                 只有变量名，绝不写真实 key
 ├── .gitignore                   .env / .venv / __pycache__ / .sessions / *.db
 ├── docs/
-│   └── architecture.md          架构题 5 篇（我自己填，AI 不写）
+│   ├── AI_PROMPT.md             AI Prompt 与使用记录
+│   ├── PROBLEM_SOLVING.md       问题解决记录
+│   └── ARCHITECTURE_ANSWERS.md  架构题 5 篇（我自己填，AI 不写）
 ├── agent_harness/               源码
 │   ├── __init__.py              包标记（可空）
 │   ├── __main__.py              入口：转调 cli.main
@@ -145,7 +147,7 @@ mini-agent-harness/
 - 数据类优先 `dataclass`；**工具参数 schema 用 `pydantic`**（因为它同时要生成 JSON Schema 和做校验，一份定义两处用）。
 - 每个工具三件套：`name` / `description` / 参数 schema；注册进 registry 才对模型可见。
 - **每次工具调用必须落 trace**：名称、参数、耗时、结果、错误。
-- 一次功能一次 commit；`AI_LOG.md` 同步更新。
+- 一次功能一次 commit；`docs/AI_PROMPT.md` 同步更新。
 - 新增依赖写进 `requirements.txt`，并说明理由。
 
 ---
