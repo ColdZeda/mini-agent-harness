@@ -40,6 +40,28 @@ class TestStore:
         assert len(items) == 1
         assert items[0].tags == ["b"]
 
+    def test_dedup_ignores_trailing_punctuation(self, tmp_path):
+        """真机跑出来的：同一件事两次差一个句号，不能存成两条。"""
+        store = MemoryStore(tmp_path / "m.json")
+        store.add("用户住在广州。")
+        store.add("用户住在广州")
+        items = store.load()
+        assert len(items) == 1
+        assert items[0].text == "用户住在广州"
+
+    def test_dedup_ignores_surrounding_space(self, tmp_path):
+        store = MemoryStore(tmp_path / "m.json")
+        store.add("  用户住在广州  ")
+        store.add("用户住在广州。")
+        assert len(store.load()) == 1
+
+    def test_different_text_not_merged(self, tmp_path):
+        """只收敛首尾差异，正文不同仍然是两条。"""
+        store = MemoryStore(tmp_path / "m.json")
+        store.add("用户住在广州")
+        store.add("用户住在上海")
+        assert len(store.load()) == 2
+
     def test_corrupt_file_returns_empty(self, tmp_path):
         """记忆文件坏了不能炸，返回空即可。"""
         path = tmp_path / "m.json"

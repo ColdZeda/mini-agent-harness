@@ -40,6 +40,19 @@ def _tokens(text: str) -> set[str]:
     return words | grams
 
 
+_TRAILING = "。.！!？?，,；;、 \t\r\n"
+
+
+def _normalize(text: str) -> str:
+    """归一化后再比较：去掉首尾空白和句末标点。
+
+    ``add`` 判重靠这个函数。同一件事模型两次说出来常常只差一个句号，
+    全等比较就会把它当成两条新记忆，于是 system prompt 里出现两行重复。
+    只收敛首尾差异，正文一个字不动——否则「广州」和「上海」也会被误并。
+    """
+    return text.strip().rstrip(_TRAILING)
+
+
 @dataclass(slots=True)
 class MemoryItem:
     """一条记忆。"""
@@ -83,9 +96,9 @@ class MemoryStore:
         self.path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
     def add(self, text: str, *, tags: list[str] | None = None, source_session: str = "") -> MemoryItem:
-        """写入一条记忆。重复文本直接更新 tags，不重复存。"""
+        """写入一条记忆。同一件事只存一条，重复时更新 tags。"""
         items = self.load()
-        normalized = text.strip()
+        normalized = _normalize(text)
         for item in items:
             if item.text == normalized:
                 item.tags = list(tags or item.tags)
