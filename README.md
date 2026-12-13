@@ -2,7 +2,7 @@
 
 从零实现的最小可用 Agent：**LLM + 一个 while 循环 + 6 个工具**。不依赖任何 agent 框架。
 
-- 源码 `agent_harness/` 约 2200 行、23 个文件；测试约 2000 行、188 个用例，跑测试不需要 API key
+- 源码 `agent_harness/` 约 2200 行、23 个文件；测试约 1900 行、185 个用例，跑测试不需要 API key
 - 动作协议走 OpenAI 兼容的**原生 function calling**，已在 DeepSeek 上实测通过
 - session 落盘为 JSON，一窗口一文件；context 超长时做截断压缩
 
@@ -116,8 +116,9 @@ pytest
 「我平时都是干什么工作的」和「用户平时做后端开发工作」只共用「平时」「工作」。
 2-gram 打分有这么点重叠就够了，不需要分词库。
 
-同一件事说第二遍不会变成两条：`MemoryStore.add` 判重前先去掉首尾空白和句末标点，
-所以「用户住在广州。」和「用户住在广州」算同一条。
+同一件事说第二遍本该只留一条，但 `MemoryStore.add` 的判重是**字符串全等**——
+差一个句号就算两条。这是已知的小坑，记在 [`docs/PROBLEM_SOLVING.md`](docs/PROBLEM_SOLVING.md)
+第三节，暂不修。
 
 ---
 
@@ -203,7 +204,7 @@ mini-agent-harness/
 │   ├── __main__.py           python -m agent_harness
 │   ├── llm/                  client.py（请求 + 重试） / parser.py（响应解析）
 │   └── tools/                base / registry / builtin + 6 个工具
-├── tests/                    188 个用例，FakeLLM + 临时目录，不联网
+├── tests/                    185 个用例，FakeLLM + 临时目录，不联网
 ├── docs/
 │   ├── AI_PROMPT.md          AI Prompt 与使用记录
 │   ├── PROBLEM_SOLVING.md    问题解决记录
@@ -222,6 +223,7 @@ mini-agent-harness/
 3. **`additionalProperties: false` 只是给模型的提示，接口并不强制** —— 没开 `strict: true`，
    真正的拦截靠 `Tool.execute` 里的显式拒绝，两处成对缺一不可。
 4. **`/trace` 的 step 级耗时对工具步骤记为 0** —— 真实耗时在 `tool_calls[].elapsed_ms` 里。
+5. **记忆去重靠字符串全等** —— 同一件事两次措辞差一个句号，就会存成两条；召回时两条一起进 system prompt。
 
 ---
 
